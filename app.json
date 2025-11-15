@@ -15,5 +15,19 @@
     "expo-sqlite"
   ],
   "name": "Bai1",
-  "slug": "Bai1"
+  "slug": "Bai1",
+  "extra": {
+    "router": {
+      "origin": "https://n"
+    },
+    "eas": {
+      "projectId": "7531c26c-2b99-4b8e-95d0-d45c32721d4c"
+    }
+  },
+  "owner": "tungdev1109",
+  "expo": {
+    "android": {
+      "package": "com.tungdev1109.Bai1"
+    }
+  }
 }
