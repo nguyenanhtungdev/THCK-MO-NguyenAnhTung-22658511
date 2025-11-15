@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { SQLiteDatabase } from "expo-sqlite";
 import {
   getAllHabits,
   deleteHabit,
@@ -7,11 +6,13 @@ import {
   toggleActive,
   insertImportedHabit,
 } from "@/db";
+import { SQLiteDatabase } from "expo-sqlite";
 
 export function useHabits(db: SQLiteDatabase) {
   const [habits, setHabits] = useState([]);
   const [loading, setLoading] = useState(false);
 
+  // LOAD HABITS
   const load = useCallback(async () => {
     setLoading(true);
     const data = await getAllHabits(db);
@@ -19,42 +20,50 @@ export function useHabits(db: SQLiteDatabase) {
     setLoading(false);
   }, [db]);
 
+  // DELETE HABIT
   const remove = useCallback(
     async (id: number) => {
       await deleteHabit(db, id);
-      load();
+      await load();
     },
-    [db]
+    [db, load]
   );
 
+  // TOGGLE DONE_TODAY
   const toggleToday = useCallback(
     async (id: number) => {
       await toggleHabitToday(db, id);
-      load();
+      await load();
     },
-    [db]
+    [db, load]
   );
 
+  // TOGGLE ACTIVE
   const toggleAct = useCallback(
     async (id: number) => {
       await toggleActive(db, id);
-      load();
+      await load();
     },
-    [db]
+    [db, load]
   );
 
+  // IMPORT FROM API — CHÍNH LÀ CÂU BẠN BỊ MẤT
   const importFromAPI = useCallback(async () => {
     setLoading(true);
+
     try {
       const res = await fetch(
-        "https://mocki.io/v1/4de5117d-9c62-4f27-af2a-5e92a85e1e0b"
+        "https://68e9bd82f1eeb3f856e4c2ff.mockapi.io/habit"
       );
       const apiData = await res.json();
 
       const existing = await getAllHabits(db);
 
       for (const item of apiData) {
-        const exists = existing.some((h) => h.title === item.name);
+        const title = item.name;
+
+        const exists = existing.some((h) => h.title === title);
+
         if (!exists) {
           await insertImportedHabit(db, {
             title: item.name,
@@ -65,9 +74,10 @@ export function useHabits(db: SQLiteDatabase) {
       }
 
       await load();
-    } catch (err) {
-      console.log("Error import", err);
+    } catch (error) {
+      console.log("IMPORT ERROR: ", error);
     }
+
     setLoading(false);
   }, [db, load]);
 

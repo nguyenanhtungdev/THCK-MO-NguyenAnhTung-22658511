@@ -6,11 +6,11 @@ import {
   Switch,
   TouchableOpacity,
   Alert,
+  StyleSheet,
 } from "react-native";
 import React, { useCallback, useMemo, useState } from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Habit } from "@/types/Habit";
 import { useHabits } from "@/hooks/useHabits";
 import { FAB } from "react-native-paper";
 
@@ -21,7 +21,6 @@ const HomeScreen = () => {
   const [search, setSearch] = useState("");
   const [onlyActive, setOnlyActive] = useState(false);
 
-  // lấy hàm + biến từ hook
   const {
     habits,
     loading,
@@ -38,98 +37,123 @@ const HomeScreen = () => {
     }, [load])
   );
 
-  // ======================================
-  // useMemo — Tối ưu hiệu năng lọc
-  // ======================================
   const filtered = useMemo(() => {
     let result = habits;
-
-    if (search.trim().length > 0) {
-      result = result.filter((item) =>
-        item.title.toLowerCase().includes(search.toLowerCase())
+    if (search.trim()) {
+      result = result.filter((h) =>
+        h.title.toLowerCase().includes(search.toLowerCase())
       );
     }
-
     if (onlyActive) {
-      result = result.filter((item) => item.active === 1);
+      result = result.filter((h) => h.active === 1);
     }
-
     return result;
   }, [search, onlyActive, habits]);
 
   return (
-    <View className="flex-1 p-4">
-      {/* SEARCH INPUT */}
+    <View style={styles.container}>
+      {/* Search */}
       <TextInput
         placeholder="Tìm kiếm thói quen..."
         value={search}
         onChangeText={setSearch}
-        className="p-2 mb-3 border border-gray-400 rounded"
+        style={styles.searchInput}
+        placeholderTextColor="#9CA3AF"
       />
 
-      {/* ACTIVE FILTER */}
-      <View className="flex-row items-center mb-3">
+      {/* Filter */}
+      <View style={styles.filterRow}>
         <Switch value={onlyActive} onValueChange={setOnlyActive} />
-        <Text className="ml-2">Chỉ hiển thị Active</Text>
+        <Text style={styles.filterText}>Chỉ hiển thị Active</Text>
       </View>
 
-      {/* IMPORT BUTTON */}
+      {/* Import Button */}
       <TouchableOpacity
         disabled={loading}
-        className="p-3 mb-3 rounded"
-        style={{ backgroundColor: loading ? "#999" : "#4a90e2" }}
         onPress={importFromAPI}
+        style={[
+          styles.importButton,
+          { backgroundColor: loading ? "#9CA3AF" : "#2563EB" },
+        ]}
       >
-        <Text className="font-bold text-center text-white">
-          {loading ? "Đang import..." : "Import từ API"}
+        <Text style={styles.importButtonText}>
+          {loading ? "Đang nhập dữ liệu..." : "⬇ Import từ API"}
         </Text>
       </TouchableOpacity>
 
-      {/* EMPTY STATE */}
-      {filtered.length === 0 && !loading ? (
-        <Text className="mt-10 text-center text-gray-500">
-          Không có thói quen nào phù hợp.
-        </Text>
-      ) : (
-        <FlatList
-          data={filtered}
-          refreshing={loading}
-          onRefresh={load}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <View className="p-4 mb-3 bg-gray-100 rounded">
-              {/* TOGGLE DONE TODAY */}
-              <TouchableOpacity onPress={() => toggleToday(item.id)}>
-                <Text className="text-lg font-bold">{item.title}</Text>
-                <Text>{item.description}</Text>
-                <Text>
-                  Hôm nay:{" "}
-                  {item.done_today ? "✓ Đã hoàn thành" : "Chưa hoàn thành"}
-                </Text>
-              </TouchableOpacity>
-
-              {/* ACTIVE LABEL */}
-              <Text className="mt-2 font-semibold">
-                Active: {item.active === 1 ? "Đang dùng" : "Không dùng"}
-              </Text>
-
-              {/* TOGGLE ACTIVE */}
-              <TouchableOpacity
-                onPress={() => toggleAct(item.id)}
-                className={`mt-2 p-2 rounded ${
-                  item.active === 1 ? "bg-blue-500" : "bg-gray-400"
-                }`}
+      {/* List */}
+      <FlatList
+        data={filtered}
+        refreshing={loading}
+        onRefresh={load}
+        keyExtractor={(item) => item.id.toString()}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyIcon}>📭</Text>
+            <Text style={styles.emptyTitle}>
+              Chưa có thói quen nào, hãy thêm một thói quen mới!
+            </Text>
+          </View>
+        }
+        contentContainerStyle={{ paddingBottom: 100 }}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <TouchableOpacity onPress={() => toggleToday(item.id)}>
+              <Text style={styles.habitTitle}>{item.title}</Text>
+              <Text style={styles.habitDesc}>{item.description || "—"}</Text>
+              <Text
+                style={[
+                  styles.habitStatus,
+                  { color: item.done_today ? "#16a34a" : "#dc2626" },
+                ]}
               >
-                <Text className="text-center text-white">
-                  {item.active === 1 ? "Tắt Active" : "Bật Active"}
+                {item.done_today
+                  ? "✓ Hoàn thành hôm nay"
+                  : "• Chưa hoàn thành hôm nay"}
+              </Text>
+            </TouchableOpacity>
+
+            <Text style={styles.habitActive}>
+              Trạng thái: {item.active ? "Đang dùng" : "Không dùng"}
+            </Text>
+
+            {/* Buttons */}
+            <View style={styles.buttonRow}>
+              {/* Edit */}
+              <TouchableOpacity
+                style={[
+                  styles.btn,
+                  { backgroundColor: "#f59e0b", marginRight: 4 },
+                ]}
+                onPress={() => router.push(`/form?id=${item.id}`)}
+              >
+                <Text style={styles.btnText}>Sửa</Text>
+              </TouchableOpacity>
+
+              {/* Toggle */}
+              <TouchableOpacity
+                style={[
+                  styles.btn,
+                  {
+                    backgroundColor: item.active ? "#2563EB" : "#9CA3AF",
+                    marginHorizontal: 4,
+                  },
+                ]}
+                onPress={() => toggleAct(item.id)}
+              >
+                <Text style={styles.btnText}>
+                  {item.active ? "Tắt Active" : "Bật Active"}
                 </Text>
               </TouchableOpacity>
 
-              {/* DELETE BUTTON */}
+              {/* Delete */}
               <TouchableOpacity
-                className="p-2 mt-2 bg-red-600 rounded"
+                style={[
+                  styles.btn,
+                  { backgroundColor: "#dc2626", marginLeft: 4 },
+                ]}
                 onPress={() =>
-                  Alert.alert("Xác nhận xóa", "Bạn có chắc muốn xóa?", [
+                  Alert.alert("Xác nhận", "Bạn muốn xóa thói quen này?", [
                     { text: "Hủy" },
                     {
                       text: "Xóa",
@@ -139,16 +163,17 @@ const HomeScreen = () => {
                   ])
                 }
               >
-                <Text className="text-center text-white">Xóa</Text>
+                <Text style={styles.btnText}>Xóa</Text>
               </TouchableOpacity>
             </View>
-          )}
-        />
-      )}
+          </View>
+        )}
+      />
 
+      {/* FAB */}
       <FAB
-        icon={"plus"}
-        className="absolute bg-blue-600 rounded-full bottom-5 right-5"
+        icon="plus"
+        style={styles.fab}
         color="white"
         onPress={() => router.push("/form")}
       />
@@ -157,3 +182,119 @@ const HomeScreen = () => {
 };
 
 export default HomeScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#F9FAFB",
+    padding: 16,
+  },
+  searchInput: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
+    marginBottom: 12,
+    color: "#111827",
+  },
+  filterRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  filterText: {
+    marginLeft: 8,
+    fontSize: 15,
+    color: "#4B5563",
+  },
+  importButton: {
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  importButtonText: {
+    textAlign: "center",
+    color: "white",
+    fontWeight: "600",
+    fontSize: 16,
+  },
+  card: {
+    backgroundColor: "white",
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  habitTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#1F2937",
+    marginBottom: 4,
+  },
+  habitDesc: {
+    color: "#6B7280",
+    marginBottom: 6,
+  },
+  habitStatus: {
+    fontWeight: "600",
+  },
+  habitActive: {
+    marginTop: 10,
+    fontWeight: "600",
+    color: "#374151",
+  },
+  buttonRow: {
+    flexDirection: "row",
+    marginTop: 14,
+    justifyContent: "space-between",
+  },
+  btn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+  },
+  btnText: {
+    color: "white",
+    textAlign: "center",
+    fontWeight: "600",
+  },
+  emptyText: {
+    textAlign: "center",
+    marginTop: 40,
+    color: "#9CA3AF",
+    fontSize: 16,
+  },
+  fab: {
+    position: "absolute",
+    bottom: 20,
+    right: 20,
+    backgroundColor: "#2563EB",
+    shadowColor: "#000",
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  emptyContainer: {
+    marginTop: 60,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  emptyIcon: {
+    fontSize: 48,
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    textAlign: "center",
+    fontSize: 16,
+    color: "#6B7280", // text-gray-500
+    fontWeight: "500",
+  },
+});
