@@ -38,6 +38,15 @@ export const getHabitById = async (db: SQLiteDatabase, id: number) => {
   ])) as Habit;
 };
 
+export const toggleActive = async (db: SQLiteDatabase, id: number) => {
+  await db.runAsync(
+    `UPDATE habits
+     SET active = CASE WHEN active = 1 THEN 0 ELSE 1 END
+     WHERE id = ?`,
+    [id]
+  );
+};
+
 export const insertHabit = async (db: SQLiteDatabase, data: Partial<Habit>) => {
   await db.runAsync(
     `INSERT INTO habits (title, description, created_at)
