@@ -1,57 +1,57 @@
-import { View, Text } from "react-native";
-import { TextInput, RadioButton, Button } from "react-native-paper";
-import { useState } from "react";
-import React from "react";
+import { View, Text, Modal } from "react-native";
+import { TextInput, Button } from "react-native-paper";
 import { useSQLiteContext } from "expo-sqlite";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { saveTodo } from "@/db";
-import { Todo } from "@/types/Habit";
+import React, { useState } from "react";
+import { Habit } from "@/types/Habit";
+import { useRouter } from "expo-router";
 
-const FormScreen = () => {
+export default function HabitForm() {
   const db = useSQLiteContext();
   const router = useRouter();
-  const [form, setForm] = useState<Todo>({} as Todo);
-  const [value, setValue] = useState("0");
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const [form, setForm] = useState<Partial<Habit>>({});
+  const [visible, setVisible] = useState(true);
 
   const handlerSave = async () => {
-    const payload: Todo = {
-      ...form,
-      completed: value === "1" ? true : false,
-    };
-    await saveTodo(db, payload);
+    if (!form.title || form.title.trim() === "") {
+      alert("Title không được để trống");
+      return;
+    }
+
+    await db.runAsync(
+      `INSERT INTO habits (title, description, created_at)
+       VALUES (?, ?, strftime('%s','now'))`,
+      [form.title, form.description]
+    );
+
     router.back();
   };
 
   return (
-    <View className="flex items-center justify-center flex-1">
-      <View className="w-full gap-4 px-4 mx-4">
-        <View>New to do</View>
+    <Modal visible={visible} animationType="slide">
+      <View className="flex-1 p-6">
+        <Text className="mb-4 text-2xl font-bold">Thêm thói quen</Text>
+
         <TextInput
-          label={"Title"}
-          onChangeText={(value) =>
-            setForm((prev) => ({ ...prev, title: value }))
-          }
+          label="Title"
           value={form.title}
-        ></TextInput>
+          onChangeText={(v) => setForm({ ...form, title: v })}
+        />
+
         <TextInput
-          label={"Description"}
-          onChangeText={(value) =>
-            setForm((prev) => ({ ...prev, description: value }))
-          }
+          label="Description"
           value={form.description}
-        ></TextInput>
-        <RadioButton.Group value={value} onValueChange={setValue}>
-          <Text>Status</Text>
-          <RadioButton.Item label="Not completed" value="0" />
-          <RadioButton.Item label="Completed" value="1" />
-        </RadioButton.Group>
-        <Button mode="contained" onPress={handlerSave}>
-          Save
+          onChangeText={(v) => setForm({ ...form, description: v })}
+          className="mt-3"
+        />
+
+        <Button mode="contained" className="mt-5" onPress={handlerSave}>
+          Lưu
+        </Button>
+
+        <Button mode="outlined" className="mt-2" onPress={() => router.back()}>
+          Hủy
         </Button>
       </View>
-    </View>
+    </Modal>
   );
-};
-
-export default FormScreen;
+}
