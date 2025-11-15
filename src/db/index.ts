@@ -1,4 +1,4 @@
-import { Todo } from "@/types/Todo";
+import { Todo } from "@/types/Habit";
 import { SQLiteDatabase } from "expo-sqlite";
 //Tên file -> type filed -> ràng buộc
 export const initHabitTable = async (db: SQLiteDatabase) => {

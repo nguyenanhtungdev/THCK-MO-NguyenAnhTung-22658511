@@ -5,7 +5,7 @@ import React from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { saveTodo } from "@/db";
-import { Todo } from "@/types/Todo";
+import { Todo } from "@/types/Habit";
 
 const FormScreen = () => {
   const db = useSQLiteContext();

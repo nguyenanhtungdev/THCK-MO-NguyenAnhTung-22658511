@@ -1,7 +1,7 @@
 import { View, Text, FlatList } from "react-native";
 import React, { useCallback } from "react";
 import { useSQLiteContext } from "expo-sqlite";
-import { Todo } from "@/types/Todo";
+import { Todo } from "@/types/Habit";
 import { getAll } from "@/db";
 import { useFocusEffect } from "expo-router";
 import { Button, Card } from "react-native-paper";
