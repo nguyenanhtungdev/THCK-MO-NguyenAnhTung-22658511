@@ -75,3 +75,14 @@ export const toggleHabitToday = async (db: SQLiteDatabase, id: number) => {
 export const deleteHabit = async (db: SQLiteDatabase, id: number) => {
   await db.runAsync(`DELETE FROM habits WHERE id = ?`, [id]);
 };
+
+export const insertImportedHabit = async (
+  db: SQLiteDatabase,
+  habit: { title: string; description?: string; active?: number }
+) => {
+  await db.runAsync(
+    `INSERT INTO habits (title, description, active, created_at)
+     VALUES (?, ?, ?, strftime('%s','now'))`,
+    [habit.title, habit.description || null, habit.active ?? 1]
+  );
+};

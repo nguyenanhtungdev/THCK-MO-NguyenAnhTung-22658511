@@ -5,36 +5,37 @@ import {
   TextInput,
   Switch,
   TouchableOpacity,
+  Alert,
 } from "react-native";
 import React, { useCallback, useMemo, useState } from "react";
 import { useSQLiteContext } from "expo-sqlite";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Habit } from "@/types/Habit";
-import {
-  getAllHabits,
-  toggleHabitToday,
-  deleteHabit,
-  toggleActive,
-} from "@/db";
-import { Alert } from "react-native";
+import { useHabits } from "@/hooks/useHabits";
 import { FAB } from "react-native-paper";
 
 const HomeScreen = () => {
   const db = useSQLiteContext();
   const router = useRouter();
-  const [habits, setHabits] = useState<Habit[]>([]);
-  const [search, setSearch] = useState("");
-  const [onlyActive, setOnlyActive] = useState(false); // FILTER ACTIVE
 
-  const fetchHabits = async () => {
-    const data = await getAllHabits(db);
-    setHabits(data);
-  };
+  const [search, setSearch] = useState("");
+  const [onlyActive, setOnlyActive] = useState(false);
+
+  // lấy hàm + biến từ hook
+  const {
+    habits,
+    loading,
+    load,
+    remove,
+    toggleToday,
+    toggleAct,
+    importFromAPI,
+  } = useHabits(db);
 
   useFocusEffect(
     useCallback(() => {
-      fetchHabits();
-    }, [])
+      load();
+    }, [load])
   );
 
   // ======================================
@@ -43,14 +44,12 @@ const HomeScreen = () => {
   const filtered = useMemo(() => {
     let result = habits;
 
-    // Filter theo search title
     if (search.trim().length > 0) {
       result = result.filter((item) =>
         item.title.toLowerCase().includes(search.toLowerCase())
       );
     }
 
-    // Optional: filter active
     if (onlyActive) {
       result = result.filter((item) => item.active === 1);
     }
@@ -74,24 +73,33 @@ const HomeScreen = () => {
         <Text className="ml-2">Chỉ hiển thị Active</Text>
       </View>
 
+      {/* IMPORT BUTTON */}
+      <TouchableOpacity
+        disabled={loading}
+        className="p-3 mb-3 rounded"
+        style={{ backgroundColor: loading ? "#999" : "#4a90e2" }}
+        onPress={importFromAPI}
+      >
+        <Text className="font-bold text-center text-white">
+          {loading ? "Đang import..." : "Import từ API"}
+        </Text>
+      </TouchableOpacity>
+
       {/* EMPTY STATE */}
-      {filtered.length === 0 ? (
+      {filtered.length === 0 && !loading ? (
         <Text className="mt-10 text-center text-gray-500">
           Không có thói quen nào phù hợp.
         </Text>
       ) : (
         <FlatList
           data={filtered}
+          refreshing={loading}
+          onRefresh={load}
           keyExtractor={(item) => item.id.toString()}
           renderItem={({ item }) => (
             <View className="p-4 mb-3 bg-gray-100 rounded">
               {/* TOGGLE DONE TODAY */}
-              <TouchableOpacity
-                onPress={async () => {
-                  await toggleHabitToday(db, item.id);
-                  fetchHabits();
-                }}
-              >
+              <TouchableOpacity onPress={() => toggleToday(item.id)}>
                 <Text className="text-lg font-bold">{item.title}</Text>
                 <Text>{item.description}</Text>
                 <Text>
@@ -100,17 +108,14 @@ const HomeScreen = () => {
                 </Text>
               </TouchableOpacity>
 
-              {/* HIỂN THỊ ACTIVE */}
+              {/* ACTIVE LABEL */}
               <Text className="mt-2 font-semibold">
                 Active: {item.active === 1 ? "Đang dùng" : "Không dùng"}
               </Text>
 
-              {/* NÚT BẬT/TẮT ACTIVE */}
+              {/* TOGGLE ACTIVE */}
               <TouchableOpacity
-                onPress={async () => {
-                  await toggleActive(db, item.id);
-                  fetchHabits();
-                }}
+                onPress={() => toggleAct(item.id)}
                 className={`mt-2 p-2 rounded ${
                   item.active === 1 ? "bg-blue-500" : "bg-gray-400"
                 }`}
@@ -120,26 +125,19 @@ const HomeScreen = () => {
                 </Text>
               </TouchableOpacity>
 
-              {/* NÚT XÓA */}
+              {/* DELETE BUTTON */}
               <TouchableOpacity
                 className="p-2 mt-2 bg-red-600 rounded"
-                onPress={() => {
-                  Alert.alert(
-                    "Xác nhận xóa",
-                    "Bạn có chắc muốn xóa thói quen này?",
-                    [
-                      { text: "Hủy" },
-                      {
-                        text: "Xóa",
-                        style: "destructive",
-                        onPress: async () => {
-                          await deleteHabit(db, item.id);
-                          fetchHabits();
-                        },
-                      },
-                    ]
-                  );
-                }}
+                onPress={() =>
+                  Alert.alert("Xác nhận xóa", "Bạn có chắc muốn xóa?", [
+                    { text: "Hủy" },
+                    {
+                      text: "Xóa",
+                      onPress: () => remove(item.id),
+                      style: "destructive",
+                    },
+                  ])
+                }
               >
                 <Text className="text-center text-white">Xóa</Text>
               </TouchableOpacity>
