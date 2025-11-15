@@ -1,6 +1,6 @@
-import { Todo } from "@/types/Habit";
 import { SQLiteDatabase } from "expo-sqlite";
-//Tên file -> type filed -> ràng buộc
+import { Habit } from "@/types/Habit";
+
 export const initHabitTable = async (db: SQLiteDatabase) => {
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS habits(
@@ -14,26 +14,55 @@ export const initHabitTable = async (db: SQLiteDatabase) => {
   `);
 };
 
-export const seedInitialHabits = async (db: SQLiteDatabase) => {
-  const rows = await db.getAllAsync(`SELECT * FROM habits`);
-  if (rows.length === 0) {
-    await db.runAsync(
-      `INSERT INTO habits (title, description, created_at)
-       VALUES
-       ('Uống 2 lít nước', 'Nhắc nhở uống đủ nước mỗi ngày', strftime('%s','now')),
-       ('Đi bộ 15 phút', 'Đi bộ nhẹ buổi sáng', strftime('%s','now'));`
-    );
+export const seedHabits = async (db: SQLiteDatabase) => {
+  const check = await db.getAllAsync("SELECT * FROM habits");
+  if (check.length === 0) {
+    await db.runAsync(`
+      INSERT INTO habits (title, description, created_at)
+      VALUES
+        ('Uống 2 lít nước', 'Theo dõi lượng nước mỗi ngày', strftime('%s','now')),
+        ('Đi bộ 15 phút', 'Hoạt động nhẹ buổi sáng', strftime('%s','now'));
+    `);
   }
 };
 
-export const saveTodo = async (db: SQLiteDatabase, data: Todo) => {
+export const getAllHabits = async (db: SQLiteDatabase) => {
+  return (await db.getAllAsync(
+    "SELECT * FROM habits ORDER BY id DESC"
+  )) as Habit[];
+};
+
+export const getHabitById = async (db: SQLiteDatabase, id: number) => {
+  return (await db.getFirstAsync("SELECT * FROM habits WHERE id = ?", [
+    id,
+  ])) as Habit;
+};
+
+export const insertHabit = async (db: SQLiteDatabase, data: Partial<Habit>) => {
   await db.runAsync(
-    `INSERT INTO Todos (title, description, completed, isDeleted) VALUES (?, ?, ?, ?)`,
-    [
-      data.title,
-      data.description,
-      data.completed ? 1 : 0,
-      data.isDeleted ? 1 : 0,
-    ]
+    `INSERT INTO habits (title, description, created_at)
+     VALUES (?, ?, strftime('%s','now'))`,
+    [data.title, data.description]
   );
+};
+
+export const updateHabit = async (db: SQLiteDatabase, data: Partial<Habit>) => {
+  await db.runAsync(`UPDATE habits SET title=?, description=? WHERE id=?`, [
+    data.title,
+    data.description,
+    data.id,
+  ]);
+};
+
+export const toggleHabitToday = async (db: SQLiteDatabase, id: number) => {
+  await db.runAsync(
+    `UPDATE habits
+     SET done_today = CASE WHEN done_today = 1 THEN 0 ELSE 1 END
+     WHERE id = ?`,
+    [id]
+  );
+};
+
+export const deleteHabit = async (db: SQLiteDatabase, id: number) => {
+  await db.runAsync(`DELETE FROM habits WHERE id = ?`, [id]);
 };

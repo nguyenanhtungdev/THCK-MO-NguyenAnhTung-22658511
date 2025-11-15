@@ -1,35 +1,38 @@
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import "../global.css";
 import { Stack } from "expo-router";
-import { Text } from "react-native";
 import { SQLiteProvider } from "expo-sqlite";
-import { initHabitTable, seedInitialHabits } from "@/db";
+import { initHabitTable, seedHabits } from "@/db"; // ✔ ĐÚNG TÊN HÀM
+import { Text } from "react-native";
 
 export default function Layout() {
   return (
     <SafeAreaProvider>
       <SQLiteProvider
-        databaseName="app.db"
+        databaseName="habits.db"
         onInit={async (db) => {
-          await initHabitTable(db);
-          await seedInitialHabits(db);
+          await initHabitTable(db); // ✔ Tạo bảng habits
+          await seedHabits(db); // ✔ Seed dữ liệu mẫu
         }}
       >
         <SafeAreaView className="flex-1 bg-white">
+          {/* HEADER TÊN APP */}
           <Text
             className="p-6 text-3xl font-bold text-center"
             style={{ backgroundColor: "#f2f2f2" }}
           >
-            Todo Tracker App
+            Habit Tracker App
           </Text>
 
           <Stack>
+            {/* Màn hình chính */}
             <Stack.Screen
               name="home/index"
-              options={{ title: "Home", headerShown: false }}
+              options={{ title: "Habits", headerShown: false }}
             />
-            <Stack.Screen name="trash/index" options={{ title: "Trash" }} />
-            <Stack.Screen name="form/index" options={{ title: "Form" }} />
+
+            {/* Form thêm/sửa */}
+            <Stack.Screen name="form/index" options={{ title: "Habit Form" }} />
           </Stack>
         </SafeAreaView>
       </SQLiteProvider>
